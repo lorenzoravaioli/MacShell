@@ -756,9 +756,8 @@ Scope {
     property real ptk: panelTextDark ? 0 : 1
     Behavior on ptk { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
     function mixp(l, d) { return Qt.rgba(l.r + (d.r - l.r) * ptk, l.g + (d.g - l.g) * ptk, l.b + (d.b - l.b) * ptk, l.a + (d.a - l.a) * ptk); }
-    // Control Center: light or dark with the panels (what is behind it)
-    // The Control Center no longer switches between light and dark: it always keeps the same natural (dark glass) look.
-    readonly property bool ccDark: true
+    // Control Center: light or dark with the panels, exactly like the other menus (Bluetooth, Wi-Fi, ...)
+    readonly property bool ccDark: panelDarkMode
     property real ccDk: ccDark ? 1 : 0
     Behavior on ccDk { NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
     function ccMix(l, d) { return Qt.rgba(l.r + (d.r - l.r) * ccDk, l.g + (d.g - l.g) * ccDk, l.b + (d.b - l.b) * ccDk, l.a + (d.a - l.a) * ccDk); }
