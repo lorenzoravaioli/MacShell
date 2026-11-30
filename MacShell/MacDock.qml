@@ -1808,6 +1808,11 @@ Scope {
                         SSwitch { t: pal; checked: root.bar ? root.bar.barWidgetEnabled("bluetooth") : true; onToggled: v => { if (root.bar) root.bar.setBarWidget("bluetooth", v); } }
                     }
                     SRow {
+                        t: pal; title: I18n.tr("Performance stats")
+                        subtitle: I18n.tr("CPU, memory, CPU speed and temperature in the menu bar")
+                        SSwitch { t: pal; checked: root.bar ? root.bar.barWidgetEnabled("systemStats") : false; onToggled: v => { if (root.bar) root.bar.setBarWidget("systemStats", v); } }
+                    }
+                    SRow {
                         t: pal; title: I18n.tr("Keyboard layout")
                         SSwitch { t: pal; checked: root.bar ? root.bar.barWidgetEnabled("keyboard") : true; onToggled: v => { if (root.bar) root.bar.setBarWidget("keyboard", v); } }
                     }

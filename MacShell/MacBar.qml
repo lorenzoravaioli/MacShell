@@ -289,7 +289,9 @@ Scope {
         barToneProc.running = true;
     }
     Timer { id: barToneT; interval: 350; onTriggered: root.measureBar() }          // debounce: after a resize / wallpaper / window change settles
-    Timer { interval: 1200; repeat: true; running: root.autoContrast && root.barEnabled && !root.gaming; onTriggered: root.measureBar() }
+    // Not needed any more: the bar text/fill follow the appearance (not the measured tone), so this used to run a
+    // 1.2 s screenshot just to refresh a value nothing reads. Keep measuring only on real changes (above).
+    Timer { interval: 1200; repeat: true; running: false; onTriggered: root.measureBar() }
     Connections {
         target: root
         function onBarHeightChanged() { barToneT.restart(); }
@@ -406,7 +408,7 @@ Scope {
         "notifDnd", "dnd", "nightOn", "keepAwake",
         "kbRepeatRate", "kbRepeatDelay", "mouseSens", "mouseNatural", "tpNatural", "tpTap", "tpDwt", "tpScroll"]
     // Optional bar widgets; tray and Spotlight use their existing showTray/showSearch settings.
-    property var barWidgets: ["appleMenu", "appMenus", "workspaces", "volume", "keyboard", "notifications", "wifi", "bluetooth", "privacy", "controlCenter", "clock"]
+    property var barWidgets: ["appleMenu", "appMenus", "workspaces", "volume", "keyboard", "notifications", "wifi", "bluetooth", "systemStats", "privacy", "controlCenter", "clock"]
     function barWidgetEnabled(id) { return barWidgets.indexOf(id) >= 0; }
     function resolvedBarLogoUrl() {
         var p = String(barCustomLogoPath || "").trim();
@@ -424,6 +426,88 @@ Scope {
         for (var i = 0; i < barWidgets.length; i++) if (barWidgets[i] !== id) next.push(barWidgets[i]);
         if (enabled) next.push(id);
         barWidgets = next;
+    }
+
+    // ── system stats: menu bar readout + details popover ──
+    // One awk per tick reads /proc/stat, /proc/meminfo, /proc/loadavg, cpufreq and the hwmon sensors.
+    // No daemon, no extra packages, no Canvas and no continuous animation. CPU % is a delta between two ticks.
+    property real statCpu: -1
+    property real statRam: -1
+    property int statMhz: 0
+    property real statTemp: -1
+    property real statMemTotalGB: 0
+    property real statMemUsedGB: 0
+    property real statLoad1: 0
+    property real statLoad5: 0
+    property real statLoad15: 0
+    property var statCores: []
+    property real statPrevTotal: 0
+    property real statPrevIdle: 0
+
+    readonly property string statCpuText: statCpu < 0 ? "--" : Math.round(statCpu) + "%"
+    readonly property string statRamText: statRam < 0 ? "--" : Math.round(statRam) + "%"
+    readonly property string statSpeedText: statMhz > 0 ? (statMhz / 1000).toFixed(2) + " GHz" : "--"
+    readonly property string statTempText: statTemp >= 0 ? Math.round(statTemp) + " °C" : "--"
+    readonly property string statSpeedBarText: statMhz > 0 ? (statMhz / 1000).toFixed(1) + "G" : "--"
+    readonly property string statTempBarText: statTemp >= 0 ? Math.round(statTemp) + "°" : "--"
+    readonly property string statMemText: statMemTotalGB > 0 ? statMemUsedGB.toFixed(1) + " / " + statMemTotalGB.toFixed(1) + " GB" : "--"
+    readonly property string statLoadText: statLoad1.toFixed(2) + "   " + statLoad5.toFixed(2) + "   " + statLoad15.toFixed(2)
+
+    readonly property string statScript: [
+        "awk '",
+        'FILENAME == "/proc/stat" && $1 == "cpu" { print "cpu", $2+$3+$4+$5+$6+$7+$8+$9, $5+$6 }',
+        'FILENAME == "/proc/stat" && $1 ~ /^cpu[0-9]+$/ { print "core", substr($1,4), $2+$3+$4+$5+$6+$7+$8+$9, $5+$6 }',
+        'FILENAME == "/proc/meminfo" && $1 == "MemTotal:" { mt = $2 }',
+        'FILENAME == "/proc/meminfo" && $1 == "MemAvailable:" { ma = $2 }',
+        'FILENAME == "/proc/loadavg" { print "load", $1, $2, $3 }',
+        'FILENAME ~ "/scaling_cur_freq$" && $1 > 0 { f += $1; nf++ }',
+        'FILENAME == "/proc/cpuinfo" && $1 == "cpu" && $2 == "MHz" { cf += $4; nc++ }',
+        'FILENAME ~ "/name$" { d = FILENAME; sub("/name$", "", d); nm[d] = $0 }',
+        'FILENAME ~ "/temp1_input$" { d = FILENAME; sub("/temp1_input$", "", d); if (nm[d] == "k10temp") { t = $1; got = 1 } else if (nm[d] == "acpitz" && !ac) { ac = $1 } }',
+        "END {",
+        '  if (mt) print "mem", mt, ma',
+        '  if (nf) printf "freq %.0f\\n", f / nf / 1000; else if (nc) printf "freq %.0f\\n", cf / nc',
+        '  if (got) print "temp", t; else if (ac) print "temp", ac',
+        "}' /proc/stat /proc/meminfo /proc/loadavg /proc/cpuinfo /sys/class/hwmon/hwmon*/name /sys/class/hwmon/hwmon*/temp1_input /sys/devices/system/cpu/cpu*/cpufreq/scaling_cur_freq 2>/dev/null"
+    ].join("\n")
+
+    function statClamp(v) { return Math.max(0, Math.min(100, v)); }
+    function readStats(text) {
+        var lines = text.split("\n"), cores = [];
+        for (var i = 0; i < lines.length; i++) {
+            var p = lines[i].trim().split(/\s+/);
+            if (p[0] === "cpu" && p.length >= 3) {
+                var t = +p[1], id = +p[2], dt = t - statPrevTotal, di = id - statPrevIdle;
+                if (statPrevTotal > 0 && dt > 0) statCpu = statClamp(100 * (1 - di / dt));
+                statPrevTotal = t; statPrevIdle = id;
+            } else if (p[0] === "core" && p.length >= 4) {
+                var n = +p[1], ct = +p[2], ci = +p[3], old = cores[n] || statCores[n];
+                cores[n] = { t: ct, i: ci, pct: (old && old.t > 0 && ct > old.t) ? statClamp(100 * (1 - (ci - old.i) / (ct - old.t))) : 0 };
+            } else if (p[0] === "mem" && p.length >= 3) {
+                var mt = +p[1], ma = +p[2];
+                if (mt > 0) { statMemTotalGB = mt / 1048576; statMemUsedGB = (mt - ma) / 1048576; statRam = statClamp(100 * (1 - ma / mt)); }
+            } else if (p[0] === "freq" && p.length >= 2) {
+                statMhz = Math.round(+p[1]);
+            } else if (p[0] === "temp" && p.length >= 2) {
+                statTemp = (+p[1]) / 1000;
+            } else if (p[0] === "load" && p.length >= 4) {
+                statLoad1 = +p[1]; statLoad5 = +p[2]; statLoad15 = +p[3];
+            }
+        }
+        if (cores.length > 0) statCores = cores;
+    }
+
+    Process {
+        id: statsProc
+        command: ["sh", "-c", root.statScript]
+        stdout: StdioCollector { onStreamFinished: root.readStats(text) }
+    }
+    Timer {
+        interval: 2000
+        repeat: true
+        running: root.barEnabled && root.barWidgetEnabled("systemStats")
+        triggeredOnStart: true
+        onTriggered: if (!statsProc.running) statsProc.running = true
     }
     readonly property var accentChoices: [
         { name: "Blue", c: "#0a84ff" }, { name: "Purple", c: "#bf5af2" }, { name: "Pink", c: "#ff375f" },
@@ -556,7 +640,9 @@ Scope {
     // light/dark by itself. Menus and Spotlight keep their glass tint but flip their text when the measured backdrop would make the
     // normal colour unreadable (panelTone). Colours cross-fade (ptk / btk: 1 = white text, 0 = dark text).
     property int barTone: 0                   // measured behind the bar strip: 1 bright, -1 dark, 0 not measured yet
-    readonly property bool barTextDark: barTone === 1 ? true : (barTone === -1 ? false : !darkMode)
+    // Bar text/glyph colour follows the appearance on purpose: a light bar stays light (black text) over a dark
+    // window instead of turning black per workspace/window. Popovers keep their own measured contrast.
+    readonly property bool barTextDark: !darkMode
     property real btk: barTextDark ? 0 : 1
     Behavior on btk { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
     function mixb(l, d) { return Qt.rgba(l.r + (d.r - l.r) * btk, l.g + (d.g - l.g) * btk, l.b + (d.b - l.b) * btk, l.a + (d.a - l.a) * btk); }
@@ -695,6 +781,36 @@ Scope {
     // (inline components don't see ids of this file, so everything arrives through properties / `t` = palette)
 
     // Hand-drawn monochrome glyphs on an 18×18 grid (no icon theme needed)
+    component StatCell: Item {
+        property string label: ""
+        property string value: ""
+        width: 34; height: 26
+        Column {
+            width: parent.width
+            anchors.centerIn: parent
+            spacing: -1
+            Text {
+                width: parent.width
+                text: label
+                horizontalAlignment: Text.AlignHCenter
+                color: bpal.fg2
+                font.family: root.fontFamily
+                font.pixelSize: 9
+                font.weight: Font.DemiBold
+                font.letterSpacing: 0.4
+            }
+            Text {
+                width: parent.width
+                text: value
+                horizontalAlignment: Text.AlignHCenter
+                color: bpal.fg
+                font.family: root.fontForWeight(Font.DemiBold, bpal.fam)
+                font.pixelSize: 12
+                font.weight: Font.DemiBold
+            }
+        }
+    }
+
     component Glyph: Canvas {
         id: gl
         property string kind: ""
@@ -3936,7 +4052,7 @@ Scope {
         showTray = true; showSearch = true;
         spotlightEnabled = true; ccEnabled = true; notificationsEnabled = true; clockAppEnabled = true; ccStyle = "tiles";
         barLogoMode = "arch"; barCustomLogoPath = "";
-        barWidgets = ["appleMenu", "appMenus", "workspaces", "volume", "keyboard", "notifications", "wifi", "bluetooth", "privacy", "controlCenter", "clock"];
+        barWidgets = ["appleMenu", "appMenus", "workspaces", "volume", "keyboard", "notifications", "wifi", "bluetooth", "systemStats", "privacy", "controlCenter", "clock"];
         ccControls = ccDefault.slice();
         uiScaleAuto = true; uiScaleManual = 1.0;
     }
@@ -4433,7 +4549,7 @@ Scope {
         '    if command -v awww-daemon >/dev/null 2>&1; then setsid awww-daemon >/dev/null 2>&1 & fi',
         '    for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do awww query >/dev/null 2>&1 && break; sleep 0.3; done',
         '  fi',
-        '  if awww img "$p" --transition-type fade --transition-duration 0.7; then echo "applied with: awww"; exit 0; fi',
+        '  if awww img "$p" --resize crop --filter Lanczos3 --transition-type fade --transition-duration 0.7; then echo "applied with: awww"; exit 0; fi',
         'fi',
         'if command -v swww >/dev/null 2>&1 && swww query >/dev/null 2>&1 && swww img "$p" --transition-type fade --transition-duration 0.7; then echo "applied with: swww"; exit 0; fi',
         'if command -v noctalia >/dev/null 2>&1 && noctalia msg wallpaper-set "$p" >/dev/null 2>&1; then echo "applied with: noctalia"; exit 0; fi',
@@ -4763,7 +4879,12 @@ Scope {
 
             Rectangle {
                 anchors.fill: parent
-                color: !barBgWin.fillOn ? "transparent" : (root.darkMode ? Qt.rgba(0.10, 0.10, 0.11, root.barBgOpacity) : Qt.rgba(1, 1, 1, root.barBgOpacity))
+                // macOS menu-bar vibrancy: light in Light, dark in Dark (opacity in Settings → Bar background).
+                // Hyprland blurs what is behind it; the fill never disappears, so it cannot turn into an empty
+                // black band over a dark window.
+                color: !barBgWin.fillOn ? "transparent"
+                    : (root.darkMode ? Qt.rgba(0.10, 0.10, 0.11, root.barBgOpacity)
+                                     : Qt.rgba(0.98, 0.98, 0.98, root.barBgOpacity))
             }
         }
 
@@ -5455,7 +5576,7 @@ Scope {
                 // Feather: when the bar is completely clear (no glass, no fill) a soft, small fade just behind it keeps the text readable.
                 Rectangle {
                     id: barFeather
-                    readonly property bool wanted: root.barEnabled && !(root.barGlass && root.liquidActive) && root.barBgOpacity <= 0.001
+                    readonly property bool wanted: false
                     visible: opacity > 0.01
                     opacity: wanted ? 1 : 0
                     Behavior on opacity { NumberAnimation { duration: 200 } }
@@ -5561,9 +5682,10 @@ Scope {
                                     text: I18n.tr(mt.modelData.label)
                                     color: bpal.fg
                                     font.family: mt.activeApp ? Fonts.forWeight((mt.activeApp ? Font.DemiBold : Font.Normal), root.boldFontFamily)
-                                                              : Fonts.forWeight((mt.activeApp ? Font.DemiBold : Font.Normal), "Open Runde")
+                                                              : root.fontFamily
                                     font.pixelSize: 14
-                                    font.weight: mt.activeApp ? Font.DemiBold : Font.Normal
+                                    font.weight: Font.DemiBold
+                                    font.kerning: true
                                 }
                                 MouseArea {
                                     anchors.fill: parent
@@ -5676,6 +5798,37 @@ Scope {
                             }
                         }
 
+                        // performance readouts (CPU, memory, CPU speed, temperature); click for details
+                        Item {
+                            id: statsBtn
+                            visible: root.barWidgetEnabled("systemStats")
+                            width: visible ? statsRow.implicitWidth + 16 : 0
+                            height: 28
+                            Rectangle {
+                                anchors.centerIn: parent
+                                width: parent.width - 2; height: parent.height - 6; radius: 6
+                                color: ui.pop === "stats" ? bpal.hover : "transparent"
+                            }
+                            Row {
+                                id: statsRow
+                                anchors.centerIn: parent
+                                spacing: 8
+                                StatCell { label: I18n.tr("CPU");  value: root.statCpuText }
+                                StatCell { label: I18n.tr("RAM");  value: root.statRamText }
+                                StatCell { label: I18n.tr("SPD");  value: root.statSpeedBarText }
+                                StatCell { label: I18n.tr("TEMP"); value: root.statTempBarText }
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                onClicked: ui.openPop("stats", statsBtn.mapToItem(ui, 0, 0).x + statsBtn.width / 2)
+                            }
+                        }
+                        // thin separator between the readouts and the system icons
+                        Item {
+                            visible: root.barWidgetEnabled("systemStats")
+                            width: visible ? 9 : 0; height: 28
+                            Rectangle { anchors.centerIn: parent; width: 1; height: 12; color: bpal.sep }
+                        }
                         // Bluetooth has its own optional widget; it remains visible when the radio is off.
                         Item {
                             id: btBtn
@@ -5867,7 +6020,7 @@ Scope {
                                 anchors.centerIn: parent
                                 text: root.clockText
                                 color: bpal.fg
-                                font.family: Fonts.forWeight(Font.DemiBold, root.boldFontFamily)
+                                font.family: root.fontFamily
                                 font.pixelSize: 14
                                 font.weight: Font.DemiBold
                                 font.letterSpacing: 0.1
@@ -6075,6 +6228,139 @@ Scope {
                 }
 
                 // ═════════ keyboard layout popover (right-click the layout label) ═════════
+                // ═════════ performance popover (click the CPU/RAM readouts) ═════════
+                Item {
+                    id: statsPop
+                    z: 10
+                    property real mx: 0
+                    readonly property bool latchOn: ui.pop === "stats"
+                    onLatchOnChanged: if (latchOn) mx = ui.menuX
+                    readonly property real ps: root.barPopupScale
+                    readonly property real fullW: 300
+                    readonly property real fullH: Math.min(statsCol.height + 28, ui.height - root.barH - 40)
+                    readonly property real srcW: 26
+                    readonly property real srcH: 22
+                    readonly property real srcX: statsPop.mx - 13
+                    readonly property real srcY: Math.max(0, (root.barH - srcH) / 2)
+                    readonly property real dstX: Math.max(6, Math.min(ui.width - fullW * ps - 8, statsPop.mx - fullW * ps / 2))
+                    readonly property real dstY: root.barH + 6
+
+                    readonly property bool opening: ui.pop === "stats"
+                    property real openT: opening ? 1 : 0
+                    Behavior on openT {
+                        NumberAnimation {
+                            duration: statsPop.opening ? 520 : 220
+                            easing.type: statsPop.opening ? Easing.OutBack : Easing.InOutCubic
+                            easing.overshoot: 0.7
+                        }
+                    }
+                    readonly property real t: Math.max(0, Math.min(1, openT))
+                    readonly property real contentT: Math.max(0, Math.min(1, (openT - 0.28) / 0.55))
+
+                    width: (srcW + (fullW * ps - srcW) * openT) / ps
+                    height: (srcH + (fullH * ps - srcH) * openT) / ps
+                    x: srcX + (dstX - srcX) * openT
+                    y: srcY + (dstY - srcY) * openT
+                    opacity: Math.min(1, t * 4)
+                    visible: openT > 0.002
+                    scale: ps
+                    transformOrigin: Item.TopLeft
+
+                    readonly property real blurAmt: Math.pow(1 - t, 1.3)
+                    readonly property bool morphing: openT > 0.002 && Math.abs(openT - 1) > 0.002
+                    layer.enabled: morphing
+                    layer.smooth: true
+                    layer.effect: MultiEffect {
+                        blurEnabled: true
+                        blurMax: 48
+                        blur: statsPop.blurAmt * 0.9
+                        autoPaddingEnabled: true
+                    }
+
+                    PopGlassCtx { id: statsPopGlass; pop: statsPop; frame: ui; source: ui.glassSrc; fullW: statsPop.fullW; fullH: statsPop.fullH }
+                    GGlass { anchors.fill: parent; gx: statsPopGlass.ctx; cornerR: Math.min(26, 8 + 18 * statsPop.t); thickness: 22; shadowAmt: 0; flatInner: 1 }
+                    MenuBorder { z: 2; anchors.fill: parent; cornerR: Math.min(26, 8 + 18 * statsPop.t); dark: statsPopGlass.ctx.dark; tint: statsPopGlass.ctx.borderTint; amount: 1 }
+                    MouseArea { anchors.fill: parent }
+
+                    Item {
+                        anchors.fill: parent
+                        anchors.margins: 1
+                        clip: true
+                    Item {
+                        id: statsBody
+                        x: -1; y: -1 + 10 * (1 - statsPop.contentT)
+                        width: statsPop.fullW; height: statsPop.fullH
+                        opacity: statsPop.contentT
+                    Column {
+                        id: statsCol
+                        x: 16; y: 14
+                        width: statsPop.fullW - 32
+                        spacing: 6
+
+                        Item {
+                            width: parent.width; height: 18
+                            Text { anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; text: I18n.tr("Performance"); color: pal.fg2; font.family: root.fontForWeight(Font.DemiBold, pal.fam); font.pixelSize: 12; font.weight: Font.DemiBold }
+                            Text { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; visible: root.statCores.length > 0; text: I18n.tr("%1 threads").arg(root.statCores.length); color: pal.fg3; font.family: root.fontForWeight(Font.Normal, pal.fam); font.pixelSize: 11 }
+                        }
+
+                        Item {
+                            width: parent.width; height: 42
+                            Text { x: 2; anchors.verticalCenter: parent.verticalCenter; text: I18n.tr("CPU"); color: pal.fg2; font.family: root.fontForWeight(Font.DemiBold, pal.fam); font.pixelSize: 12; font.weight: Font.DemiBold }
+                            Text { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: root.statCpu < 0 ? "--" : Math.round(root.statCpu) + "%"; color: pal.fg; font.family: root.fontForWeight(Font.DemiBold, pal.fam); font.pixelSize: 28; font.weight: Font.DemiBold }
+                        }
+
+                        Row {
+                            width: parent.width; height: 34; spacing: 4
+                            Repeater {
+                                model: 8
+                                delegate: Item {
+                                    required property int index
+                                    readonly property real v: root.statCores[index] ? root.statCores[index].pct : 0
+                                    width: (parent.width - 28) / 8; height: parent.height
+                                    Rectangle { anchors.fill: parent; radius: 2.5; color: pal.track }
+                                    Rectangle {
+                                        anchors.bottom: parent.bottom
+                                        width: parent.width
+                                        height: Math.max(2, parent.height * Math.max(0.04, Math.min(1, v / 100)))
+                                        radius: 2.5
+                                        color: pal.fg
+                                        opacity: 0.9
+                                    }
+                                }
+                            }
+                        }
+
+                        Rectangle { width: parent.width; height: 1; color: pal.sep }
+
+                        Item {
+                            width: parent.width; height: 20
+                            Text { anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; text: I18n.tr("Memory"); color: pal.fg2; font.family: root.fontForWeight(Font.Normal, pal.fam); font.pixelSize: 12 }
+                            Text { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: root.statMemText + (root.statRam < 0 ? "" : "   " + Math.round(root.statRam) + "%"); color: pal.fg; font.family: root.fontForWeight(Font.DemiBold, pal.fam); font.pixelSize: 12; font.weight: Font.DemiBold }
+                        }
+                        Rectangle {
+                            width: parent.width; height: 4; radius: 2; color: pal.track
+                            Rectangle { width: parent.width * Math.max(0, Math.min(1, root.statRam / 100)); height: parent.height; radius: 2; color: pal.fg; opacity: 0.9 }
+                        }
+                        Item {
+                            width: parent.width; height: 20
+                            Text { anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; text: I18n.tr("CPU speed"); color: pal.fg2; font.family: root.fontForWeight(Font.Normal, pal.fam); font.pixelSize: 12 }
+                            Text { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: root.statSpeedText; color: pal.fg; font.family: root.fontForWeight(Font.DemiBold, pal.fam); font.pixelSize: 12; font.weight: Font.DemiBold }
+                        }
+                        Item {
+                            width: parent.width; height: 20
+                            Text { anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; text: I18n.tr("Temperature"); color: pal.fg2; font.family: root.fontForWeight(Font.Normal, pal.fam); font.pixelSize: 12 }
+                            Text { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: root.statTempText; color: pal.fg; font.family: root.fontForWeight(Font.DemiBold, pal.fam); font.pixelSize: 12; font.weight: Font.DemiBold }
+                        }
+                        Item {
+                            width: parent.width; height: 20
+                            Text { anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; text: I18n.tr("Load average"); color: pal.fg2; font.family: root.fontForWeight(Font.Normal, pal.fam); font.pixelSize: 12 }
+                            Text { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: root.statLoadText; color: pal.fg2; font.family: root.fontForWeight(Font.Normal, pal.fam); font.pixelSize: 11 }
+                        }
+                    }
+                    }
+                    }
+                }
+
                 Item {
                     id: kbPop
                     z: 10
@@ -9319,7 +9605,8 @@ Scope {
                         color: root.panelTextWhite ? "white" : "#1d1d1f"; font.family: root.fontForWeight(Font.Normal, root.fontFamily); font.pixelSize: 13
                     }
                     SequentialAnimation {
-                        id: wiggleClip; loops: Animation.Infinite
+                        // only while an icon is actually being dragged; it used to run from startup forever
+                        id: wiggleClip; loops: Animation.Infinite; running: false
                         NumberAnimation { target: clipGhost; property: "wob"; to: 3; duration: 90; easing.type: Easing.InOutSine }
                         NumberAnimation { target: clipGhost; property: "wob"; to: -3; duration: 180; easing.type: Easing.InOutSine }
                         NumberAnimation { target: clipGhost; property: "wob"; to: 0; duration: 90; easing.type: Easing.InOutSine }

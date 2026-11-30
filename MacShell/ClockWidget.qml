@@ -70,9 +70,11 @@ Item {
 
     property var now: new Date()
 
-    // Update often enough that the second ticks glide smoothly.
+    // Once a second: the widget layer is a full-screen surface, so every update recomposites the whole screen.
+    // A 30 Hz clock (the old 33 ms timer) cost ~25% GPU at idle just to sweep the seconds trail; a ticking
+    // update looks the same and leaves the GPU alone.
     Timer {
-        interval: 33
+        interval: 1000
         repeat: true
         running: !w.preview
         onTriggered: w.now = new Date()
@@ -428,6 +430,10 @@ Item {
         renderType: Text.QtRendering
         antialiasing: true
 
+        // Render the stretched glyphs once into a layer texture instead of letting the Scale transform re-rasterise
+        // the text every frame (that kept the compositor at ~23% GPU even while idle).
+        layer.enabled: true
+        layer.smooth: true
         transform: Scale {
             origin.x: clockText.width / 2
             origin.y: clockText.height / 2
