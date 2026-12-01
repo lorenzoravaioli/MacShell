@@ -664,7 +664,7 @@ var strings = {
     "Smaller": "Меньше",
     "Larger": "Больше",
     "Windows behind the Dock stream live (every frame); workspace switches, new windows and wallpaper changes show through at once": "Окна за доком транслируются вживую (каждый кадр); переключения рабочих столов, новые окна и смена обоев видны сразу",
-    "Version 0.5.3 • Hyprland • Quickshell": "Версия 0.5.3 • Hyprland • Quickshell",
+    "Version 0.5.3.1 • Hyprland • Quickshell": "Версия 0.5.3.1 • Hyprland • Quickshell",
     "Greetd service": "Служба greetd",
     "Restarting greetd may interrupt your current session; sudo runs in a terminal": "Перезапуск greetd может прервать текущий сеанс; sudo будет запущен в терминале",
     "Restart Greetd": "Перезапустить Greetd",

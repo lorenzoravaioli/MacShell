@@ -224,7 +224,7 @@ This shell **replaces** your bar, dock and notification daemon. Stop anything th
    Debian/Ubuntu have no `quickshell` / `hyprland` packages: build those from source.
 2. Run the installer a clone:
    ```sh
-   git clone https://github.com/0-ss/MacShell
+   git clone https://github.com/lorenzoravaioli/MacShell
    cd MacShell
    bash install.sh
    ```
@@ -279,7 +279,7 @@ Environment: `MACSHELL_REPO`, `MACSHELL_BRANCH`, `MACSHELL_CHANNEL`, `MACSHELL_D
 The Best way to make sure you have the latest update Is to delete the MacShell folder in /home/ (needed) and run this again :
 
    ```sh
-   git clone https://github.com/0-ss/MacShell
+   git clone https://github.com/lorenzoravaioli/MacShell
    cd MacShell
    bash install.sh
    ```
@@ -425,7 +425,7 @@ in `~/.config/macbar/settings.json` if you don't want that.
 
 1. `sudo pacman -Syu`, then reboot if the kernel was updated.
 2. Install Hyprland **0.55 or newer** and make sure you have a `hyprland.lua` (`hyprctl version` shows the version).
-3. `git clone https://github.com/0-ss/MacShell && cd MacShell && bash install.sh` and answer yes. It installs every
+3. `git clone https://github.com/lorenzoravaioli/MacShell && cd MacShell && bash install.sh` and answer yes. It installs every
    dependency (on Arch it can build `yay` for `awww` / `mpvpaper`), starts the Bluetooth, Wi-Fi, power-profile and
    audio services, adds the autostart to `hyprland.lua`, and creates `~/.config/macshell/env`.
 4. Log out and back in (or run `sh ~/.local/bin/macshell-start`), then run `bash install.sh --doctor` if anything

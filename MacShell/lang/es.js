@@ -666,7 +666,7 @@ var strings = {
     "Smaller": "Más pequeño",
     "Larger": "Más grande",
     "Windows behind the Dock stream live (every frame); workspace switches, new windows and wallpaper changes show through at once": "Las ventanas tras el Dock se ven en vivo (cada fotograma); los cambios de escritorio, ventanas nuevas y fondos se muestran al momento",
-    "Version 0.5.3 • Hyprland • Quickshell": "Versión 0.5.3 • Hyprland • Quickshell",
+    "Version 0.5.3.1 • Hyprland • Quickshell": "Versión 0.5.3.1 • Hyprland • Quickshell",
     "Greetd service": "Servicio greetd",
     "Restarting greetd may interrupt your current session; sudo runs in a terminal": "Reiniciar greetd puede interrumpir la sesión actual; sudo se ejecuta en una terminal",
     "Restart Greetd": "Reiniciar Greetd",

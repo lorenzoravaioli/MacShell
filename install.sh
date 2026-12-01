@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # MacShell installer / updater
 #
-#   git clone https://github.com/0-ss/MacShell && cd MacShell
+#   git clone https://github.com/lorenzoravaioli/MacShell && cd MacShell
 #   ./install.sh            (installs exactly what is in the clone)
 #   ./install.sh --gui      (same, in the graphical installer)
 #
@@ -78,12 +78,12 @@
 #   ~/.config/macshell/env   (the installer creates it with comments; macshell-start reads it)
 #
 # Environment: MACSHELL_FROM_DIR (install from this folder instead of downloading: the graphical installer sets it),
-#              MACSHELL_REPO (default 0-ss/MacShell), MACSHELL_BRANCH (default main), MACSHELL_CHANNEL, MACSHELL_DEST,
+#              MACSHELL_REPO (default lorenzoravaioli/MacShell), MACSHELL_BRANCH (default main), MACSHELL_CHANNEL, MACSHELL_DEST,
 #              MACLOCK_DEST, GITHUB_TOKEN
 
 set -euo pipefail
 
-REPO="${MACSHELL_REPO:-0-ss/MacShell}"
+REPO="${MACSHELL_REPO:-lorenzoravaioli/MacShell}"
 BRANCH="${MACSHELL_BRANCH:-main}"
 NAME="MacShell"
 CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
@@ -1146,7 +1146,7 @@ run_doctor() {
 }
 
 # ───────────────────────── menu (every interactive run) ─────────────────────────
-BIND_HELP_URL="https://github.com/0-ss/MacShell#hyprland-configuration-lua"
+BIND_HELP_URL="https://github.com/lorenzoravaioli/MacShell#hyprland-configuration-lua"
 maybe_menu() {
     [ "$MODE_FLAG" = 1 ] || [ "$ASSUME_YES" = 1 ] && return 0
     [ -r /dev/tty ] && [ -w /dev/tty ] || return 0
