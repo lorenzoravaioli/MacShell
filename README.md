@@ -1,3 +1,10 @@
+> **Unofficial fork — MacShell Custom Edition.** This repository is a fork of
+> [0-ss/MacShell](https://github.com/0-ss/MacShell) by [Rickky](https://github.com/0-ss), based on upstream
+> **0.5.3** ([a4144b3](https://github.com/0-ss/MacShell/commit/a4144b3db29f9c075545524efc268e6f66e77ba5)).
+> It adds a macOS-style performance readout in the menu bar, a bar that follows the Light/Dark appearance,
+> a Control Center that matches the other menus, and a GPU fix for the clock widget.
+> Upstream is the original project; this fork is not affiliated with or endorsed by it.
+
 <h1 align="center">MacShell</h1>
 
 <p align="center">
