@@ -1,0 +1,8 @@
+# Python bytecode (MacLock helper scripts)
+__pycache__/
+*.py[cod]
+
+# Logs, local backups and build output
+*.log
+backups/
+out/
