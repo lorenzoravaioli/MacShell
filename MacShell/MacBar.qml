@@ -975,9 +975,9 @@ Scope {
                 if (gl.zoom !== 1) { ctx.translate(8.9, 9); ctx.scale(gl.zoom, gl.zoom); ctx.translate(-8.9, -9); }
                 rpoly([1.4, 6.6, 4.5, 6.6, 8.3, 3.4, 8.3, 14.6, 4.5, 11.4, 1.4, 11.4], 1.1);
                 ctx.lineWidth = 1.7;
-                if (slash || lv <= 0) {
+                if (slash || lv === 0) {
                     ctx.beginPath(); ctx.moveTo(11.2, 6.9); ctx.lineTo(15.8, 11.1); ctx.moveTo(15.8, 6.9); ctx.lineTo(11.2, 11.1); ctx.stroke();
-                } else {
+                } else if (lv > 0) {
                     var n = Math.min(2, Math.ceil(lv / 1.5));
                     for (var a = 1; a <= n; a++) {
                         ctx.beginPath(); ctx.arc(7.6, 9, 2.5 + a * 3.1, -0.72, 0.72); ctx.stroke();
@@ -2402,6 +2402,9 @@ Scope {
     readonly property bool micMuted: (micSource && micSource.audio) ? micSource.audio.muted : true
     function toggleMicMute() { if (micSource && micSource.audio) micSource.audio.muted = !micSource.audio.muted; }
     readonly property real volLevel: muted || volume <= 0.001 ? 0 : (volume < 0.34 ? 1 : (volume < 0.67 ? 2 : 3))
+    // The volume OSD names the current output the way the system sees it, so headphones do not show up as "Speaker".
+    readonly property string outputKind: sink ? audioKind(sink, true) : "speaker"
+    readonly property bool headphonesOut: outputKind === "headphones"
     readonly property real micVolume: (micSource && micSource.audio) ? micSource.audio.volume : 0
     function setMicVolume(v) { if (micSource && micSource.audio) { micSource.audio.muted = false; micSource.audio.volume = Math.max(0, Math.min(1, v)); } }
 
@@ -9759,7 +9762,6 @@ Scope {
             Item {
                 id: osdRoot
                 anchors.fill: parent
-
                 Loader {
                     id: osdBackdrop
                     active: root.liquidActive
@@ -9771,67 +9773,90 @@ Scope {
                 Item {
                     id: levelOsd
                     z: 1000
-                    width: 256; height: 67
+                    readonly property bool isBright: root.osdKind === "brightness"
+                    readonly property real level: root.osdValue
+                    width: 330; height: 82
                     x: osdRoot.width - width - 22
-                    y: root.barH + 14
+                    y: root.barH + 6          // same gap as every bar popover (volPop / wifiPop / btPop)
                     visible: ui.toastScreen && opacity > 0
                     opacity: root.osdVisible ? 1 : 0
                     scale: root.osdVisible ? 1 : 0.94
                     transformOrigin: Item.TopRight
-                    Behavior on opacity { NumberAnimation { duration: 160 } }
-                    Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-                    LGlass {
-                        anchors.fill: parent
-                        backdrop: osdBackdrop.item
-                        shaderUrl: root.glassShaderUrl
-                        liquid: root.liquidActive
-                        dark: root.effDark
-                        bx: levelOsd.x; by: levelOsd.y
-                        cornerR: height / 2
-                        tint: root.glassOpacity
-                        thickness: 22
-                        strength: 0.8 * root.glassLiquid
-                        rim: root.glassRim
-                        grain: root.glassGrain
-                        blur: root.glassBlur
-                        debug: root.glassDebug
-                        onShaderError: root.glassState = "failed"
-                        rimTint: 1
-                        ringW: 1.4
-                        shadowAmt: 0        // no outer drop shadow
-                        flatInner: 1        // no darker inner edge shading
+                    // The glass backdrop of this separate window takes ~200 ms to warm up after the window is mapped, and
+                    // during that time the pane is a flat tint. Fading in over 300 ms keeps the panel under ~70 % opacity
+                    // until the backdrop is ready, so the flat frame is never seen at full strength. Dismissal stays snappy.
+                    Behavior on opacity { NumberAnimation { duration: root.osdVisible ? 300 : 140; easing.type: Easing.OutCubic } }
+                    Behavior on scale { NumberAnimation { duration: root.osdVisible ? 300 : 160; easing.type: Easing.OutCubic } }
+
+                    // Exactly the audio "Output" popover's recipe, component for component: PopGlassCtx captures the
+                    // backdrop with the same 28 px pre-blur, GGlass draws the same liquid pane + frosted-white light veil,
+                    // MenuBorder adds the same dominant-colour edge. No hand-rolled approximation.
+                    PopGlassCtx {
+                        id: osdGlass
+                        pop: levelOsd
+                        frame: osdRoot
+                        source: osdBackdrop.item
+                        fullW: levelOsd.width
+                        fullH: levelOsd.height
                     }
-                    MenuBorder {
-                        z: 2
-                        anchors.fill: parent
-                        cornerR: height / 2
-                        dark: root.effDark
-                        tint: root.menuBorderColor
-                        outline: false      // no dark hairline around the capsule
-                    }
-                    Glyph {
-                        x: 20; anchors.verticalCenter: parent.verticalCenter
-                        width: 24; height: 24
-                        kind: root.osdKind === "brightness" ? "sun" : "speaker"
-                        level: root.osdKind === "brightness" ? 3 : (root.osdValue < 0.34 ? 1 : (root.osdValue < 0.67 ? 2 : 3))
-                        color: "white"
-                    }
-                    // segmented level bar: bright segments are filled, the rest are dim
-                    Row {
-                        id: osdBar
-                        x: 62; anchors.verticalCenter: parent.verticalCenter
-                        readonly property int n: 22
-                        readonly property real segW: (levelOsd.width - 62 - 24 - (n - 1) * 3) / n
+                    GGlass { anchors.fill: parent; gx: osdGlass.ctx; cornerR: 26; thickness: 22; shadowAmt: 0; flatInner: 1 }
+                    MenuBorder { z: 2; anchors.fill: parent; cornerR: 26; dark: osdGlass.ctx.dark; tint: osdGlass.ctx.borderTint; amount: 1 }
+
+                    // Same content tree as the audio popover: Column at x=14, first text at x=4 (18 px inset),
+                    // 3 px spacing, then the 32 px slider row. Title and slider land on the same pixels as
+                    // "Output" and its volume slider (y=14, the popover's Flickable offset, and fg2 like its title).
+                    Column {
+                        z: 3
+                        x: 14; y: 14
+                        width: levelOsd.width - 28
                         spacing: 3
-                        Repeater {
-                            model: osdBar.n
-                            Rectangle {
-                                required property int index
-                                width: osdBar.segW; height: 4; radius: 2
-                                color: "white"
-                                // partial last segment fades proportionally
-                                opacity: Math.max(0.28, Math.min(1, root.osdValue * osdBar.n - index) * 0.95)
-                                Behavior on opacity { NumberAnimation { duration: 90 } }
+
+                        Text {
+                            x: 4
+                            width: parent.width - 8
+                            text: levelOsd.isBright ? I18n.tr("Brightness") : (root.headphonesOut ? I18n.tr("Headphones") : I18n.tr("Speaker"))
+                            color: pal.fg2
+                            font.family: root.fontForWeight(Font.DemiBold, pal.fam)
+                            font.pixelSize: 12
+                            font.weight: Font.DemiBold
+                            bottomPadding: 3
+                            elide: Text.ElideRight
+                        }
+
+                        // the same slider component as the audio popover: identical icon size, track height and margins.
+                        // The icons are static: left = no waves (or mute X), right = all waves.
+                        Item {
+                            width: parent.width; height: 32
+                            CCSlider {
+                                t: pal; gx: osdGlass.ctx
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: parent.width
+                                value: levelOsd.level
+                                leftKind: levelOsd.isBright ? "sun" : (root.headphonesOut && !root.muted ? "headphones" : "speaker")
+                                leftLevel: levelOsd.isBright ? 3 : (root.muted ? 0 : -1)
+                                rightKind: levelOsd.isBright ? "sun" : "speaker"
+                                rightLevel: 3
+                            }
+                        }
+
+                        // static step markers under the bar: 21 dots from 0 % to 100 % in 5 % steps
+                        Item {
+                            id: osdDots
+                            x: 28
+                            width: parent.width - 54
+                            height: 3
+                            visible: !levelOsd.isBright
+                            readonly property int n: 21
+                            readonly property real step: (width - 3) / (n - 1)
+                            Repeater {
+                                model: osdDots.n
+                                Rectangle {
+                                    required property int index
+                                    x: index * osdDots.step
+                                    width: 3; height: 3; radius: 1.5
+                                    color: pal.fg2
+                                    opacity: 0.6
+                                }
                             }
                         }
                     }
