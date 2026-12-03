@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <b>0.5.3.3</b> · MIT · based on MacShell 0.5.3
+  <b>0.5.3.4</b> · MIT · based on MacShell 0.5.3
   (<a href="https://github.com/0-ss/MacShell/commit/a4144b3db29f9c075545524efc268e6f66e77ba5">a4144b3</a>)
 </p>
 
@@ -169,12 +169,14 @@ macshell-update update
 - Backups are automatic; your settings are kept.
 - Want the shell to update itself every day? `bash install.sh --auto-update` (or the switch in Settings).
 
-## What's new in 0.5.3.3
+## What's new in 0.5.3.4
 
 - **Fixed:** `SUPER + Space` (Spotlight) and the other MacShell shortcuts could fire twice when an old MacShell
   keybind block was still loaded from `~/.config/hypr/custom/keybinds.lua`, so Spotlight opened and closed in the same
-  keypress and only flashed on repeated presses. The generated `macshell.lua` now removes any earlier bind on the same
+  keypress and only flashed on repeated presses. The installed `macshell.lua` now removes any earlier bind on the same
   keys before adding its own.
+- **0.5.3.3** contained the same fix only in the installer's fallback template; the installer actually copies the
+  shipped `MacShell/macshell.lua`, which still had the old binds. This release fixes the file that is used.
 - **0.5.3.2:** volume and brightness OSD with the bar-popover glass, **Speaker / Headphones** label, rewritten README,
   bundled wallpaper.
 
