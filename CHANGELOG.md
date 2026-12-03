@@ -1,7 +1,29 @@
 # Changelog
 
-Changelog for the **MacShell Custom Edition** fork.
+Changelog for **MacShell Improved**, the fork of MacShell maintained by Lorenzo Ravaioli.
 Upstream release notes: <https://github.com/0-ss/MacShell/releases>
+
+## [0.5.3.2] - 2026-12-03
+
+### Added
+
+- Volume and brightness OSD for the hardware keys: top-right panel (330 × 82, radius 26, the same gap as the bar
+  popovers) built with the exact same `PopGlassCtx` + `GGlass` + `MenuBorder` recipe as the Output popover, so it
+  matches the other bar menus. One continuous track, 21 static 5 % markers, static icons, mute state, brightness mode.
+- The OSD names the current output: **Speaker** for speakers, **Headphones** (with the headphone glyph) when the
+  default sink is a pair of headphones.
+- The wallpaper used in the README screenshots is now shipped in `wallpapers/`.
+
+### Changed
+
+- The OSD fades in over 300 ms (closing stays at 140 ms), so the glass backdrop is warm before the panel reaches full
+  opacity; the cold first frame is no longer visible.
+- README rewritten for MacShell Improved: screenshots, a guided install, a guided update, requirements, the bundled
+  wallpaper and the fork's credits.
+
+### Fixed
+
+- The plain speaker glyph (`level: -1`) no longer draws the mute X; only level 0 does.
 
 ## [0.5.3.1] - 2026-12-01
 

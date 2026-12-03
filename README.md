@@ -1,98 +1,184 @@
-> **Unofficial fork — MacShell Custom Edition.** This repository is a fork of
-> [0-ss/MacShell](https://github.com/0-ss/MacShell) by [Rickky](https://github.com/0-ss), based on upstream
-> **0.5.3** ([a4144b3](https://github.com/0-ss/MacShell/commit/a4144b3db29f9c075545524efc268e6f66e77ba5)).
-> It adds a macOS-style performance readout in the menu bar, a bar that follows the Light/Dark appearance,
-> a Control Center that matches the other menus, and a GPU fix for the clock widget.
-> Upstream is the original project; this fork is not affiliated with or endorsed by it.
-
-<h1 align="center">MacShell</h1>
+<h1 align="center">MacShell Improved</h1>
 
 <p align="center">
-  A macOS Tahoe–style <b>menu bar + Dock</b> for Hyprland, built on <a href="https://quickshell.org">Quickshell</a>,<br>
-  with a real-time <b>Liquid Glass</b> refraction shader, and a lock screen, <b>MacLock</b>.
+  A refined, easier-to-install fork of <a href="https://github.com/0-ss/MacShell">MacShell</a> —<br>
+  a macOS Tahoe–style <b>menu bar, Dock and lock screen</b> for Hyprland, built on
+  <a href="https://quickshell.org">Quickshell</a>, with a real-time <b>Liquid Glass</b> refraction shader.
 </p>
 
 <p align="center">
-  <img width="128" height="128" alt="macshell-logo" src="https://github.com/user-attachments/assets/bc67b3fa-33a6-4326-9752-f0d271d0ed22" />
+  <img width="128" height="128" alt="MacShell logo" src="MacShell/assets/macshell-logo.png" />
 </p>
 
-<h1 align="center">Showcase</h1>
-
 <p align="center">
-  <img width="854" alt="MacShell quick showcase" src="https://github.com/user-attachments/assets/b75da31c-73a3-4830-af70-2e0b74f85bf0" />
-  <br>
-  <sub>Quick showcase (OLD)</sub>
+  <b>0.5.3.2</b> · MIT · based on MacShell 0.5.3
+  (<a href="https://github.com/0-ss/MacShell/commit/a4144b3db29f9c075545524efc268e6f66e77ba5">a4144b3</a>)
 </p>
 
 <p align="center">
   <a href="#screenshots">Screenshots</a> ·
-  <a href="#requirements">Requirements</a> ·
   <a href="#install">Install</a> ·
   <a href="#updating">Updating</a> ·
+  <a href="#requirements">Requirements</a> ·
   <a href="#hyprland-configuration-lua">Hyprland config</a> ·
-  <a href="#maclock">MacLock</a> ·
   <a href="#troubleshooting">Troubleshooting</a>
 </p>
 
+> **Unofficial fork.** MacShell Improved is a fork of
+> [MacShell](https://github.com/0-ss/MacShell) by [Rickky](https://github.com/0-ss), based on upstream **0.5.3**
+> ([a4144b3](https://github.com/0-ss/MacShell/commit/a4144b3db29f9c075545524efc268e6f66e77ba5)).
+> It is maintained by [Lorenzo Ravaioli](https://github.com/lorenzoravaioli) and is **not** affiliated with or
+> endorsed by the upstream project. The original code is MIT-licensed; the fork keeps the same license and credits.
+
 ---
 
-A macOS Tahoe–style **menu bar + Dock** for Hyprland, built on [Quickshell](https://quickshell.org), with a real-time
-"Liquid Glass" refraction shader, window previews, Spotlight, clipboard/emoji picker, notifications, Control Center,
-screenshots, screen recording, desktop widgets (weather, calendar, clock, music player), a wallpaper picker, an
-Alt+Tab switcher and a full lock screen, all in one Quickshell process.
+MacShell Improved is a full desktop shell for Hyprland in one Quickshell process: menu bar, Dock, Control Center,
+Spotlight, clipboard and emoji picker, notifications, window previews, screenshots, screen recording, desktop widgets
+(weather, calendar, clock, music), a wallpaper picker, an Alt+Tab switcher and a matching lock screen (**MacLock**).
+It also ships the Liquid Glass shader that refracts your wallpaper and windows in real time.
 
-The repository also ships **MacLock**, a matching Liquid Glass lock screen. It is a separate Quickshell config on
-purpose: it runs as its own process, so a shell crash can never take the lock with it.
+Best icon pack for the shell: <https://github.com/Scrimas/MacOS-Like>
 
-Best icon pack for the shell: https://github.com/Scrimas/MacOS-Like
+> **Heads up:** this targets **Hyprland 0.55+ with a Lua config** (`hyprland.lua`) and a recent
+> **Quickshell (0.3.x)**. See [Requirements](#requirements) and [Known issues](#known-issues).
 
-> **Heads up:** this targets **Hyprland 0.55+ with a Lua config** (`hyprland.lua`) and a recent **Quickshell (0.3.x)**.
-> See [Requirements](#requirements) and [Known issues](#known-issues).
+## Why MacShell Improved
+
+This fork focuses on the details that make the shell feel finished and on an install that does not require reading
+the source.
+
+| What | Change |
+|---|---|
+| **Volume and brightness OSD** | The hardware keys show a top-right OSD that uses the *same* Liquid Glass, border and slider as the bar's Output menu — same size language, same colours, same fade. One continuous track, 21 static 5 % markers, static icons, proper mute state, and an automatic **Speaker / Headphones** label. |
+| **Light and Dark** | The menu bar, Control Center and the OSD follow the selected appearance instead of staying dark. |
+| **Performance readout** | CPU %, memory %, CPU speed and temperature in the bar, with a Liquid Glass detail popover. Can be turned off in Settings. |
+| **Control Center** | Uses the same glass palette as the Wi-Fi and Bluetooth menus. |
+| **Clock widget** | Cached and refreshed once per second instead of doing per-frame work (fixes the GPU usage). |
+| **Guided install** | Dependency check, `--doctor`, backups and a graphical installer. The README below is a step-by-step guide. |
+| **Bundled wallpaper** | The mountain wallpaper used in the screenshots is included in [`wallpapers/`](wallpapers/), ready to install. |
+
+Every change is listed in the [changelog](CHANGELOG.md) and in the GitHub release notes.
 
 ## Screenshots
 
-### MacShell
-
-**The whole desktop:** widgets, the menu bar on top and the Dock at the bottom.
+**The whole desktop** — widgets, menu bar and Dock, with the bundled wallpaper.
 
 <p align="center">
-  <img width="100%" alt="MacShell desktop: widgets, the menu bar on top and the Dock at the bottom" src="https://github.com/user-attachments/assets/600f75bc-b4d1-442d-bec5-41ee7dfa5023" />
+  <img width="100%" alt="MacShell Improved desktop: widgets, menu bar and Dock" src="docs/screenshots/home.jpg" />
 </p>
+
+**Volume and brightness OSD**, drawn with the same glass as the bar menus.
 
 <p align="center">
-  <img width="486" height="674" alt="image" src="https://github.com/user-attachments/assets/95f97669-3d3e-4859-965d-affcb1499f6a" />
-
+  <img width="48%" alt="Volume OSD" src="docs/screenshots/volume-osd.png" />
+  <img width="48%" alt="Brightness OSD" src="docs/screenshots/brightness-osd.png" />
 </p>
 
-**The Dock,** with Liquid Glass.
+**The Output popover and the Control Center**, the same glass family.
 
 <p align="center">
-  <img width="100%" alt="The MacShell Dock with Liquid Glass" src="https://github.com/user-attachments/assets/edf45f8f-b71a-4bc5-9880-46dafbebf47c" />
+  <img width="42%" alt="Output popover" src="docs/screenshots/volume-popover.png" />
+  <img width="46%" alt="Control Center" src="docs/screenshots/control-center.png" />
 </p>
 
-**Control Center (New)**
+## Install
 
-<p align="center">
-  <img width="313" height="510" alt="image" src="https://github.com/user-attachments/assets/cb6c5708-5786-4328-89bd-24737d39e482" />
-</p>
+### 1. Check the requirements
 
-### MacLock
+On Arch you do not need to install anything by hand: the installer checks every tool, library, font and service and
+offers to install what is missing. If you prefer to install the packages yourself first, this is the full set:
 
-<table align="center">
-  <tr>
-    <td align="center" width="50%">
-      <img width="100%" alt="MacLock lock screen" src="https://github.com/user-attachments/assets/6ef28e50-612f-4e7b-9822-c0aa0168a6ae" />
-      <br>
-      <sub>Lock screen</sub>
-    </td>
-    <td align="center" width="50%">
-      <img width="100%" alt="MacLock lock screen with the media player" src="https://github.com/user-attachments/assets/0d15dc6f-8def-47dc-8e42-fa2959e7e5eb" />
-      <br>
-      <sub>Lock screen media player</sub>
-          <td align="center" width="50%">
-    </td>
-  </tr>
-</table>
+```sh
+sudo pacman -Syu
+
+sudo pacman -S --needed \
+  hyprland quickshell hyprlock awww \
+  qt6-base qt6-declarative qt6-wayland qt6-shadertools qt6-svg \
+  grim slurp wl-clipboard wf-recorder cliphist \
+  libnotify brightnessctl \
+  networkmanager bluez bluez-utils \
+  inotify-tools \
+  inter-font noto-fonts noto-fonts-emoji \
+  xdg-desktop-portal-hyprland \
+  xdg-utils polkit \
+  pipewire wireplumber pipewire-pulse \
+  kitty
+```
+
+The two essential pieces are **Hyprland 0.55+ with a Lua config** and **Quickshell 0.3.x**; everything else only
+enables a feature. Not on Arch? Fedora has a Quickshell COPR, Nix has `pkgs.quickshell`, and Debian/Ubuntu need
+Hyprland and Quickshell built from source. The [Requirements](#requirements) section explains every dependency and
+what it enables.
+
+### 2. Clone the repository
+
+```sh
+git clone https://github.com/lorenzoravaioli/MacShell
+cd MacShell
+```
+
+### 3. Run the installer
+
+```sh
+bash install.sh
+```
+
+Choose **6 (Graphical Installer)** — recommended — and follow the window. The installer:
+
+- checks the dependencies and installs what is missing, after asking once;
+- backs up your previous install (the last 3 are kept in `~/.local/share/macshell/backups/`);
+- installs **MacShell** and **MacLock**;
+- adds the autostart and keybinds to `~/.config/hypr/macshell.lua`;
+- **never touches your settings** in `~/.config/macbar`, `~/.config/macdock` or `~/.config/macwidgets`.
+
+### 4. Start it
+
+Log out and back in, or run:
+
+```sh
+sh ~/.local/bin/macshell-start
+```
+
+The bar appears at the top and the Dock at the bottom. `SUPER + Space` opens Spotlight, `CTRL + ALT + W` opens the
+wallpaper picker.
+
+If something looks wrong, run the built-in doctor — it checks the environment, services, wallpaper, shaders,
+Hyprland and GPU, and explains each problem:
+
+```sh
+bash install.sh --doctor
+```
+
+## Updating
+
+The installer is also the updater, so updating is the same two commands:
+
+```sh
+cd ~/MacShell
+git pull
+bash install.sh
+```
+
+Then choose **2 (Check for updates)** and answer **y**. Or do it in one line, without the menu:
+
+```sh
+macshell-update update
+```
+
+- `macshell-update check` only checks: exit `0` = up to date, `10` = update available.
+- Backups are automatic; your settings are kept.
+- Want the shell to update itself every day? `bash install.sh --auto-update` (or the switch in Settings).
+
+## What's new in 0.5.3.2
+
+- **Added:** volume and brightness OSD with the bar-popover glass, 330×82 at the top right, 21 static markers,
+  static icons, mute state, and a **Speaker / Headphones** label that follows the default output.
+- **Changed:** the OSD fades in over 300 ms so the glass backdrop is warm before it reaches full opacity; closing
+  stays at 140 ms. README rewritten for this fork.
+- **Fixed:** the plain speaker glyph no longer draws the mute X at level −1.
+- **Base:** upstream MacShell 0.5.3 (`a4144b3`).
+
+Full history: [CHANGELOG.md](CHANGELOG.md).
 
 ## Files
 
@@ -100,7 +186,10 @@ Best icon pack for the shell: https://github.com/Scrimas/MacOS-Like
 MacShell/               (this repository)
 ├── install.sh          installer / updater
 ├── README.md
-├── MacShell/           the shell      ->  ~/.config/quickshell/MacShell
+├── CHANGELOG.md
+├── docs/screenshots/   images used by this README
+├── wallpapers/         the bundled wallpaper
+├── MacShell/           the shell       ->  ~/.config/quickshell/MacShell
 └── MacLock/            the lock screen ->  ~/.config/quickshell/MacLock
 ```
 
@@ -194,64 +283,7 @@ This shell **replaces** your bar, dock and notification daemon. Stop anything th
 - Notification daemons (`dunst`, `mako`, `swaync`): the bar owns `org.freedesktop.Notifications`.
   `systemctl --user disable --now dunst` (or `mako` / `swaync`).
 
-## Install
-
-1. Install the requirements above. On Arch, for example:
-   ```sh
-    sudo pacman -Syu
-    
-    sudo pacman -S --needed \
-      hyprland quickshell hyprlock awww \
-      qt6-base qt6-declarative qt6-wayland qt6-shadertools qt6-svg \
-      grim slurp wl-clipboard wf-recorder cliphist \
-      libnotify brightnessctl \
-      networkmanager bluez bluez-utils \
-      inotify-tools \
-      inter-font noto-fonts noto-fonts-emoji \
-      xdg-desktop-portal-hyprland \
-      xdg-utils polkit \
-      pipewire wireplumber pipewire-pulse \
-      kitty
-   ```
-   Other distros: install the equivalents. Fedora has a Quickshell COPR; Nix has `pkgs.quickshell`.
-   You can skip this: the installer checks every requirement (tools, Qt libraries, fonts, icon theme, portals,
-   `hyprlock`, the optional helpers such as `awww`, `zenity`, `slurp`, `ffmpeg`) and installs the missing ones for you
-   with pacman, dnf or apt, after asking once (`-y` skips the question). Packages that are not in the main
-   repositories, such as `quickshell` or `awww`, come from the AUR (`yay` / `paru`; on Arch the installer can build
-   `yay` for you) or the Fedora COPR. It also enables the `bluetooth` service, which Bluetooth needs.
-   `bash install.sh --deps-only` does just this step.
-   Hyprland 0.55+ with a Lua config may need a newer package than your distro ships, so check `hyprctl version`.
-   Debian/Ubuntu have no `quickshell` / `hyprland` packages: build those from source.
-2. Run the installer a clone:
-   ```sh
-   git clone https://github.com/lorenzoravaioli/MacShell
-   cd MacShell
-   bash install.sh
-   ```
-   then choose 6 (For GUI installer, recommended)
-   
-   The installer will create a new .lua file in your /.config/hypr/ that have keybinds and auto start, so you don't need to to manually bind MacShell.
-   
-   It installs **MacShell** to `~/.config/quickshell/MacShell` and **MacLock** to `~/.config/quickshell/MacLock`,
-   and adds the autostart and keybinds to your Hyprland config: a .lua file called `macshell.lua` which is located here `/.config/hypr/` (Hyprland 0.55+),
-   when there is no Lua config. The block runs `~/.local/bin/macshell-start`, which waits for
-   the compositor, never starts a second copy and restarts the shell if it crashes. Remove the block between the
-   `MacShell (added by install.sh)` markers to undo it. Your settings are never touched, and the previous
-   install is backed up first (last 3 kept in `~/.local/share/macshell/backups/`).
-
-   When run from a clone, the installer first checks GitHub: if the repository has a newer version (and your clone has
-   no uncommitted changes) it downloads and installs that one automatically.
-
-   Don't reach the install folders through a symlink; Quickshell ≥ 0.3 derives its state folders from the link path.
-4. Try it:
-   ```sh
-   qs -c MacShell
-   ```
-   On first run with the Liquid Glass style, `liquidglass.frag` is compiled with `qsb` and cached in
-   `~/.config/macdock/liquidglass.frag.qsb`. Watch for `[macbar-glass] state: ready` in the log.
-5. Add the Hyprland config below, then autostart it.
-
-### Installer options
+## Installer options
 
 | Option | Effect |
 |---|---|
@@ -273,38 +305,6 @@ This shell **replaces** your bar, dock and notification daemon. Stop anything th
 | `--uninstall` | Remove MacShell and MacLock (settings are kept). |
 
 Environment: `MACSHELL_REPO`, `MACSHELL_BRANCH`, `MACSHELL_CHANNEL`, `MACSHELL_DEST`, `MACLOCK_DEST`, `GITHUB_TOKEN`.
-
-## Updating
-
-The Best way to make sure you have the latest update Is to delete the MacShell folder in /home/ (needed) and run this again :
-
-   ```sh
-   git clone https://github.com/lorenzoravaioli/MacShell
-   cd MacShell
-   bash install.sh
-   ```
-Then Choose install
-
-```
-MacShell (installed: x.x.x)
-
-  1) Install shell (Best for install and updating)
-  2) Check for updates (Only checks for updates)
-  3) Uninstall shell
-  4) Bind help
-  5) Check this setup (doctor)
-  6) Graphical Installer "Choose it for better updating/installing"
-  q) Quit
-```
-
-- **Install shell** installs MacShell and MacLock (or reinstalls them).
-- **Check for updates** compares your version with GitHub and, if there is a newer one, asks whether to install it (y/n).
-- **Uninstall shell** removes MacShell and MacLock (your settings are kept).
-- **Bind help** opens the Hyprland keybind section of this README in your browser.
-- **Check this setup** checks your current setup, looks for issues and solves it.
-- **Graphical Installer** runs the Graphical Installer "GUI" absolutely recommended
-
-The other tools are still available as options: `--doctor`, `--low-power`, `--deps-only` (see `--help`).
 
 ## Hyprland configuration (Lua)
 
@@ -355,12 +355,13 @@ Also make sure **blur is enabled** in your Hyprland `decoration` settings, or th
 | `settings` | `open` (works even if both the bar and the Dock are disabled) |
 | `widgets` | `refresh` (re-fetch the weather), `edit true\|false` (move / remove desktop widgets) |
 | `glass` | `captures true\|false` (window previews on/off, same as Settings → Dock Behavior → *Live window capture*) |
+| `hardware` | `volumeUp`, `volumeDown`, `mute`, `micMute`, `brightnessUp`, `brightnessDown` |
+| `controlcenter` | `open`, `close`, `toggle` |
 
 ## MacLock
 
-A macOS-style lock screen using the same Liquid Glass look (see the [screenshots](#maclock-1) above). Each lock runs in
-its own process (a Wayland session lock is used once), and `lock-via-ipc.sh` starts a fresh one for every lock, so the
-keybind above is all you need.
+A macOS-style lock screen using the same Liquid Glass look. Each lock runs in its own process (a Wayland session lock
+is used once), and `lock-via-ipc.sh` starts a fresh one for every lock, so the keybind above is all you need.
 
 ```sh
 sh ~/.config/quickshell/MacLock/lock-via-ipc.sh        # lock now (what the keybind runs)
@@ -390,6 +391,17 @@ An Image widget shows a picture you choose: press **+ S / M / L** on the Image r
 moves. To change it later use **Edit on Desktop** and press **Choose Image…** on the widget.
 
 ## Wallpaper
+
+The wallpaper used in the screenshots is included in this repository:
+
+```sh
+mkdir -p ~/Pictures/Wallpapers
+cp wallpapers/wallhaven-d8ojdm.jpg ~/Pictures/Wallpapers/
+awww img ~/Pictures/Wallpapers/wallhaven-d8ojdm.jpg
+```
+
+Or copy it there and pick it with `CTRL + ALT + W` (the wallpaper picker reads `~/Pictures/Wallpapers` by default).
+See [`wallpapers/README.md`](wallpapers/README.md) for the source and credit.
 
 Changing the wallpaper from Settings, the wallpaper picker (Ctrl+Alt+W) or `ipc call wallpapers` sets the real desktop
 wallpaper with **`awww`** (its daemon is started automatically if needed), and the widgets, menus and Liquid Glass follow.
@@ -475,5 +487,11 @@ Reproduced on Hyprland 0.56.2 / Quickshell 0.3.2.
 
 ## Credits
 
-Created by [Rickky](https://github.com/0-ss) (owner), with [vSuol](https://github.com/vsoultann) (collaborator).
-Emoji data from [GitHub gemoji](https://github.com/github/gemoji) (MIT).
+- **Original MacShell** by [Rickky](https://github.com/0-ss), with
+  [vSuol](https://github.com/vsoultann) (collaborator). MIT License.
+- **MacShell Improved** (this fork) maintained by
+  [Lorenzo Ravaioli](https://github.com/lorenzoravaioli). MIT License.
+- Emoji data from [GitHub gemoji](https://github.com/github/gemoji) (MIT).
+- Bundled wallpaper: see [`wallpapers/README.md`](wallpapers/README.md).
+
+See [LICENSE](LICENSE) for the full text. The original copyright notice is kept, as the MIT License requires.
