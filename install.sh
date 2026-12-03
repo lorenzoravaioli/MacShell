@@ -1769,6 +1769,13 @@ end)
 -- keybinds (the name after -c is the config folder name, case-sensitive)
 local qs = "qs -c MacShell ipc call "
 
+-- Drop any earlier bind on the same key first: an old MacShell block in custom/keybinds.lua or a previous
+-- install would otherwise register the same shortcut twice, so a toggle opens and immediately closes.
+for _, k in ipairs({
+    "SUPER + Z", "SUPER + V", "SUPER + period", "SUPER + Space",
+    "ALT + TAB", "CTRL + ALT + W", "PRINT", "SUPER + L", "SUPER + ALT + L",
+}) do pcall(hl.unbind, k) end
+
 hl.bind("SUPER + Z",          hl.dsp.exec_cmd(qs .. "settings toggle"))
 hl.bind("SUPER + V",          hl.dsp.exec_cmd(qs .. "spotlight clipboard"))
 hl.bind("SUPER + period",     hl.dsp.exec_cmd(qs .. "spotlight emoji"))

@@ -3,6 +3,15 @@
 Changelog for **MacShell Improved**, the fork of MacShell maintained by Lorenzo Ravaioli.
 Upstream release notes: <https://github.com/0-ss/MacShell/releases>
 
+## [0.5.3.3] - 2026-12-03
+
+### Fixed
+
+- **Spotlight on `SUPER + Space` (and the other MacShell shortcuts) could fire twice** when an old MacShell keybind
+  block was still loaded from `~/.config/hypr/custom/keybinds.lua`: Spotlight opened and closed in the same keypress,
+  so it only flashed on repeated presses. The generated `macshell.lua` now removes any earlier bind on the same keys
+  before adding its own.
+
 ## [0.5.3.2] - 2026-12-03
 
 ### Added

@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <b>0.5.3.2</b> · MIT · based on MacShell 0.5.3
+  <b>0.5.3.3</b> · MIT · based on MacShell 0.5.3
   (<a href="https://github.com/0-ss/MacShell/commit/a4144b3db29f9c075545524efc268e6f66e77ba5">a4144b3</a>)
 </p>
 
@@ -169,14 +169,14 @@ macshell-update update
 - Backups are automatic; your settings are kept.
 - Want the shell to update itself every day? `bash install.sh --auto-update` (or the switch in Settings).
 
-## What's new in 0.5.3.2
+## What's new in 0.5.3.3
 
-- **Added:** volume and brightness OSD with the bar-popover glass, 330×82 at the top right, 21 static markers,
-  static icons, mute state, and a **Speaker / Headphones** label that follows the default output.
-- **Changed:** the OSD fades in over 300 ms so the glass backdrop is warm before it reaches full opacity; closing
-  stays at 140 ms. README rewritten for this fork.
-- **Fixed:** the plain speaker glyph no longer draws the mute X at level −1.
-- **Base:** upstream MacShell 0.5.3 (`a4144b3`).
+- **Fixed:** `SUPER + Space` (Spotlight) and the other MacShell shortcuts could fire twice when an old MacShell
+  keybind block was still loaded from `~/.config/hypr/custom/keybinds.lua`, so Spotlight opened and closed in the same
+  keypress and only flashed on repeated presses. The generated `macshell.lua` now removes any earlier bind on the same
+  keys before adding its own.
+- **0.5.3.2:** volume and brightness OSD with the bar-popover glass, **Speaker / Headphones** label, rewritten README,
+  bundled wallpaper.
 
 Full history: [CHANGELOG.md](CHANGELOG.md).
 
